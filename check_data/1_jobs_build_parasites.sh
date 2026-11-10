@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Directory for the output .out files of the SLURM jobs
-output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/out"
+output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/selection_2/out"
 mkdir -p "$output_dir_out"
 
 # Path to the temporary text file containing the list of files
@@ -17,10 +17,10 @@ n=8000
 # Get the list of files
 # mapfile -t listeoffiles < <(ls "$dir_path" | grep -E 'CD') 
 # mapfile -t listeoffiles < <(ls "$dir_path" | grep -E 'CD.*51DUs') # if we want to process only the files with x DUs
-listeoffiles=("${listeoffiles[@]:16000:n}") # Take the first n files
+listeoffiles=("${listeoffiles[@]:0:n}") # Take the first n files
 
 # Files per job
-files_per_job=20
+files_per_job=15
 
 # Calculate the number of jobs
 num_jobs=$(( (${#listeoffiles[@]} + files_per_job - 1) / files_per_job ))

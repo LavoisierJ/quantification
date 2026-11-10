@@ -86,49 +86,6 @@ def extract_trigger_parameters(trace, trigger_config, baseline=0):
     dict_trigger_infos["Q"] = (np.max(np.abs(period_after_T1_crossing[:j])) - baseline) / dict_trigger_infos["NC"]
     return dict_trigger_infos
 
-dict_trigger_parameter = dict([
-  ("t_quiet", 512),
-  ("t_period", 512),
-  # ("t_sepmax", 20),
-  ("t_sepmax", 50),
-  ("nc_min", 2),
-  ("nc_max", 7),
-  ("q_min", 0),
-  ("q_max", 255),
-  # ("th1", 100),
-  # ("th2", 50),
-  ("th1",70),
-  ("th2", 60),
-  # Configs of readout timewindow
-  ("t_pretrig", 960),
-  ("t_overlap", 64),
-  ("t_posttrig", 1024)
-  ])
-
-def pass_T1(list_traces):
-    """
-    Inputs
-        list_traces: list of list, containing the traces of the 3 channels for an antenna (X,Y,Z), shape(3,1024)
-    Output
-        Boolean indicating whether the signal passes the trigger T1 (trigger tested over channels X and Y)
-    """
-    for v in range(2) :
-        trace = list_traces[v]
-        try:
-            trigger_infos = extract_trigger_parameters(trace, dict_trigger_parameter)
-            if trigger_infos["NC"] >= dict_trigger_parameter["nc_min"] and trigger_infos["NC"] <= dict_trigger_parameter["nc_max"]:
-                # triggered_ant.append(i)
-                indicator = True
-                break
-            else:
-                indicator = False
-        except ValueError as e:
-            # No T1 crossing, no trigger
-            # print(k, ": No trigger.")
-            indicator = False
-            pass
-    return(indicator)
-
 def pass_threshold(list_traces,
                    threshold=60,
                    ):
@@ -163,35 +120,24 @@ def pass_threshold(list_traces,
 
 
 
-repert_sims = sorted(glob('/sps/grand/DC2.1rc4/GP289ZHAireS-NJ/*/adc_*_L1_0000.root'))
-repert_shower = sorted(glob('/sps/grand/DC2.1rc4/GP289ZHAireS-NJ/*/shower_*_L0_0000.root'))
-repert_showersim = sorted(glob('/sps/grand/DC2.1rc4/GP289ZHAireS-NJ/*/showersim_*_L0_0000.root'))
 
-
-# repert_sims = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/adc_*_L1_0000.root'))
-# repert_shower = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/shower_*_L0_0000.root'))
-# repert_showersim = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/showersim_*_L0_0000.root'))
+repert_sims = sorted(glob("/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/NJ/*"))
 
 
 theta = np.array([])
 phi = np.array([])
 energy = np.array([])
 n_ant_trig = np.array([])
-n_tested_core = np.array([])
 
 for i in range(len(repert_sims)) :
     print("Processing file ", i+1, " / ", len(repert_sims))
-    print("ADC file : ", repert_sims[i])
-    print("Shower file : ", repert_shower[i])
-    print("ShowerSim file : ", repert_showersim[i])
+    print("TTrees file : ", repert_sims[i])
 
     file_sims = dh.DataFile(repert_sims[i])
-    file_shower = dh.DataFile(repert_shower[i])
-    file_showersim = dh.DataFile(repert_showersim[i])
 
     adc = file_sims.tadc
-    shower = file_shower.tshower
-    showersim = file_showersim.tshowersim
+    shower = file_sims.tshower
+    showersim = file_sims.tshowersim
 
     n_event_i = adc.get_number_of_entries()
     print("Number of events in this file : ", n_event_i)
@@ -207,34 +153,23 @@ for i in range(len(repert_sims)) :
         # measure the EW component of the voltage for this event, for each antenna that detected it, and save it for the maximum SNR value among all antennas
         n_ant_i = len(adc.du_id)
         print("Number of antennas in this event : ", n_ant_i)
-        list_traces = np.zeros((n_ant_i,3,1024))
-        valid_ant = np.array([], dtype=int) # list of antennas that were triggered (passed T1)
-
-        if n_ant_i <= 1 :
-            print("Only one antenna or less in this event, skipping...")
-            continue
+        
+        # list_traces = np.zeros((n_ant_i,3,1024))
 
         list_traces = np.array(adc.trace_ch)
 
-        for k in range(n_ant_i) :
-            # list_traces[k,0] = adc.trace_ch[int(k)][0]
-            # list_traces[k,1] = adc.trace_ch[int(k)][1]
-            # list_traces[k,2] = adc.trace_ch[int(k)][2]
-            # print("Trace for antenna ", k, " extracted")
-
-            if pass_threshold(list_traces[k], threshold=48) :
-                valid_ant = np.append(valid_ant, k)
+        valid_ant = [k for k in range(n_ant_i) if pass_threshold(list_traces[k], threshold=60)]
             
         
-        # if len(valid_ant) < 5 : # We want to have at least 5 ant that were triggered
-        #     continue
-
         theta = np.append(theta, shower.zenith)
         phi = np.append(phi, shower.azimuth)
         n_ant_trig = np.append(n_ant_trig, len(valid_ant))
         energy = np.append(energy, shower.energy_primary)
         n_tested_core = np.append(n_tested_core, np.shape(showersim.tested_cores)[0]) # number of tested cores for this event
+
         print("Shapes of arrays : ", len(theta), len(phi), len(n_ant_trig), len(energy), len(n_tested_core))
+
+        
     print("Number of events processed : ", len(theta))
     print("Number of events with at least 5 triggered antennas : ", np.sum(n_ant_trig >= 5))
 
