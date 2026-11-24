@@ -9,6 +9,7 @@ For example, if an NJ file has 10 events with 5 triggered antennas each, we will
 """
 
 import sys
+import os
 
 import numpy as np
 from glob import glob
@@ -65,6 +66,9 @@ def record_md_traces(n_ant_trig,
             md_adc.get_entry(i)
             trace = np.array(md_adc.trace_ch[0][1:])
 
+            if np.std(trace[0]) >= 20 or np.std(trace[1]) >= 20 or np.std(trace[2]) >= 20:
+                continue  # Skip this trace if the standard deviation is too high
+
             # Append the trace to the library
             MD_traces = np.append(MD_traces, [trace], axis=0) # take the channels 1, 2, and 3 for each event
 
@@ -100,6 +104,13 @@ if __name__ == "__main__":
         sys.exit(1)
 
     nj_file = sys.argv[1]
+
+    # # Check if the file exists
+    # check_file = nj_file.split("/")[-1].replace(".root", "")
+    # if os.path.exists(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/MD_library/MD_{check_file}.npy"):
+    #     print(f"Library of traces for NJ file {nj_file} already exists. Exiting.")
+    #     sys.exit(0)
+
 
     # Count the number of triggered antennas in the NJ file
     n_ant_trig = count_traces_in_file(nj_file)

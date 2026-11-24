@@ -7,13 +7,13 @@ mkdir -p "$output_dir_out"
 dir_path="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/NJ/"
 
 # Read the list of files from the text file
-mapfile -t listeoffiles_AN < <(ls "$dir_path" | grep -E 'CD')
+mapfile -t listeoffiles_AN < <(ls "$dir_path" | grep -E 'TTrees')
 
 # Number of files to process
 n=8000
 
 # Get the list of files
-listeoffiles=("${listeoffiles[@]:0:n}") # Take the first n files
+listeoffiles=("${listeoffiles_AN[@]:0:n}") # Take the first n files
 
 # Files per job
 files_per_job=10

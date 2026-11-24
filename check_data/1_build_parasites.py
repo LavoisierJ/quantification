@@ -329,72 +329,77 @@ def treat_one_event(root_file_CD,
 
 
 
+if __name__ == "__main__":
+    write_path = f'/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/selection_2/{fname}'
+    os.makedirs(write_path, exist_ok=True)
 
-write_path = f'/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/selection_2/{fname}'
-os.makedirs(write_path, exist_ok=True)
+    # if the output file already exists, exit to avoid overwriting
+    if os.path.exists(f"{write_path}/chi2_list.npy"):
+        print(f"File {write_path} was already treated. Exiting to avoid overwriting.")
+        sys.exit(1)
 
-file_root = dh.DataFile(file)
+    file_root = dh.DataFile(file)
 
-print('--------------------------------------------------------------------')
-print("Treating file: ", file)
-print('--------------------------------------------------------------------')
+    print('--------------------------------------------------------------------')
+    print("Treating file: ", file)
+    print('--------------------------------------------------------------------')
 
-list_antennas_xyz = np.loadtxt(antenna_path, dtype=np.float32)
+    list_antennas_xyz = np.loadtxt(antenna_path, dtype=np.float32)
 
-n_ant_list = np.array([])
-time_of_trigger = np.array([])
-polar_list = np.array([])
-chi2_PWF_list = np.array([])
-chi2_SWF_list = np.array([])
-chi2_ADF_list = np.array([])
-theta_list = np.array([])
-phi_list = np.array([])
+    n_ant_list = np.array([])
+    time_of_trigger = np.array([])
+    polar_list = np.array([])
+    chi2_PWF_list = np.array([])
+    chi2_SWF_list = np.array([])
+    chi2_ADF_list = np.array([])
+    theta_list = np.array([])
+    phi_list = np.array([])
 
-t_PWF_list = np.array([])
-t_SWF_list = np.array([])
-t_ADF_list = np.array([])
+    t_PWF_list = np.array([])
+    t_SWF_list = np.array([])
+    t_ADF_list = np.array([])
 
-nb_events = file_root.tadc.get_entries()
+    nb_events = file_root.tadc.get_entries()
 
-for i in range(nb_events):
-# for i in range(5):
-    try :
-        n_ant, timing, direction, med_polar, chi2_PWF, chi2_SWF, chi2_ADF, t_PWF, t_SWF, t_ADF = treat_one_event(file_root, 
-                                                                                                i, 
-                                                                                                list_antennas_xyz
-                                                                                                )
+    for i in range(nb_events):
+    # for i in range(5):
+        try :
+            n_ant, timing, direction, med_polar, chi2_PWF, chi2_SWF, chi2_ADF, t_PWF, t_SWF, t_ADF = treat_one_event(file_root, 
+                                                                                                    i, 
+                                                                                                    list_antennas_xyz
+                                                                                                    )
 
-        n_ant_list = np.append(n_ant_list, n_ant)
-        chi2_PWF_list = np.append(chi2_PWF_list, chi2_PWF)
-        chi2_SWF_list = np.append(chi2_SWF_list, chi2_SWF)
-        chi2_ADF_list = np.append(chi2_ADF_list, chi2_ADF)
-        theta_list = np.append(theta_list, direction[0])
-        phi_list = np.append(phi_list, direction[1])
-        polar_list = np.append(polar_list, med_polar)
-        time_of_trigger = np.append(time_of_trigger, timing)
+            n_ant_list = np.append(n_ant_list, n_ant)
+            chi2_PWF_list = np.append(chi2_PWF_list, chi2_PWF)
+            chi2_SWF_list = np.append(chi2_SWF_list, chi2_SWF)
+            chi2_ADF_list = np.append(chi2_ADF_list, chi2_ADF)
+            theta_list = np.append(theta_list, direction[0])
+            phi_list = np.append(phi_list, direction[1])
+            polar_list = np.append(polar_list, med_polar)
+            time_of_trigger = np.append(time_of_trigger, timing)
 
 
 
-        t_PWF_list = np.append(t_PWF_list, t_PWF)
-        t_SWF_list = np.append(t_SWF_list, t_SWF)
-        t_ADF_list = np.append(t_ADF_list, t_ADF)
-    except Exception as e:
-        warnings.warn(f"Event {i} could not be treated: {e}")
-        continue
+            t_PWF_list = np.append(t_PWF_list, t_PWF)
+            t_SWF_list = np.append(t_SWF_list, t_SWF)
+            t_ADF_list = np.append(t_ADF_list, t_ADF)
+        except Exception as e:
+            warnings.warn(f"Event {i} could not be treated: {e}")
+            continue
 
-process = psutil.Process()
-print(process.memory_info().rss)
-print(f"Total time for PWF: {np.sum(t_PWF_list):.2f} s")
-print(f"Total time for SWF: {np.sum(t_SWF_list):.2f} s")
-print(f"Total time for ADF: {np.sum(t_ADF_list):.2f} s")
+    process = psutil.Process()
+    print(process.memory_info().rss)
+    print(f"Total time for PWF: {np.sum(t_PWF_list):.2f} s")
+    print(f"Total time for SWF: {np.sum(t_SWF_list):.2f} s")
+    print(f"Total time for ADF: {np.sum(t_ADF_list):.2f} s")
 
-np.save(f"{write_path}/chi2_list.npy", np.array([n_ant_list, 
-                                                 time_of_trigger, 
-                                                 theta_list, 
-                                                 phi_list, 
-                                                 polar_list, 
-                                                 chi2_PWF_list, 
-                                                 chi2_SWF_list, 
-                                                 chi2_ADF_list
-                                                 ]))
-np.save(f"{write_path}/time_list.npy", np.array([t_PWF_list, t_SWF_list, t_ADF_list]))
+    np.save(f"{write_path}/chi2_list.npy", np.array([n_ant_list, 
+                                                    time_of_trigger, 
+                                                    theta_list, 
+                                                    phi_list, 
+                                                    polar_list, 
+                                                    chi2_PWF_list, 
+                                                    chi2_SWF_list, 
+                                                    chi2_ADF_list
+                                                    ]))
+    np.save(f"{write_path}/time_list.npy", np.array([t_PWF_list, t_SWF_list, t_ADF_list]))

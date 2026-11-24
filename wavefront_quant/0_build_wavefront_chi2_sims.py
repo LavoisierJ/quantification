@@ -14,9 +14,6 @@ from glob import glob
 from scipy.signal import hilbert
 
 
-array_dus = np.int32(np.loadtxt("/sps/grand/jlavoisier/code/quantification/check_sims/gp65_correspondance_ID_febID.txt").T) # so that it starts at 0 (ie use it for simulations)
-array_dus[0] = array_dus[0] - 65000 - 1
-
 
 data_dict = {103: [20, 30, 20, 30],
 109: [40, 52, 46, 58],
@@ -266,71 +263,59 @@ def select_GP65_antennas(tree_adc,
     return(list_valid_indexes)
 
 
-# repert_sims = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-AN/*/adc_*_L1_0000.root'))#[:100]
-# repert_sims_NJ = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-NJ/*/adc_*_L1_0000.root'))#[:100]
+def get_wavefront_chi2(AN_file,
+                       NJ_file,
+                       antenna_positions,
+                       correspondance
+                       ):
+    """
+    Inputs
+        AN_file: path to the AN file
+        NJ_file: path to the NJ file
+        antenna_positions: array of antenna positions
+    Output
+        chi2 values for the wavefront quantification
+    """
 
-# repert_sims = sorted(glob('/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN/*/adc_*_L1_0000.root'))[:1]
+    chi2_pwf = np.array([])
+    chi2_swf = np.array([])
+    chi2_adf = np.array([])
+    n_ant_trig = np.array([])
+    theta_list = np.array([])
+    phi_list = np.array([])
 
-# repert_sims = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-AN/sim_Xiaodushan_20221025_220000_RUN0_CD_GP300ZHAireS-AN_0012/adc_*_L1_0000.root'))
+    theta_PWF = np.array([])
+    phi_PWF = np.array([])
+    theta_SWF = np.array([])
+    phi_SWF = np.array([])
 
-# repert_sims2 = sorted(glob('/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN/*/adc_*_L1_0000.root'))#[:50]
-# repert_sims = repert_sims + repert_sims2
-
-# coord_DC2 = np.loadtxt('/sps/grand/jlavoisier/output/simu/DC2_antenna_coord.txt')
-
-AN_file = sorted(glob(f"{sys.argv[1]}/adc_*_L1_0000.root"))
-NJ_file = sorted(glob(f"{sys.argv[2]}/adc_*_L1_0000.root"))
-shower_file = sorted(glob(f"{sys.argv[2]}/shower_*.root"))
+    theta_true = np.array([])
+    phi_true = np.array([])
 
 
-chi2_pwf = np.array([])
-chi2_swf = np.array([])
-chi2_adf = np.array([])
-n_ant_trig = np.array([])
-theta_list = np.array([])
-phi_list = np.array([])
+    file_AN = dh.DataFile(AN_file)
+    file_NJ = dh.DataFile(NJ_file)
 
-theta_PWF = np.array([])
-phi_PWF = np.array([])
-theta_SWF = np.array([])
-phi_SWF = np.array([])
-
-theta_true = np.array([])
-phi_true = np.array([])
-
-t = np.arange(0, 1024*2, 2)
-
-for i in range(len(AN_file)):
-    run_path = glob(AN_file[i].split("/adc_")[0] + "/run_*_L1_0000.root")[0]
-
-    print("AN file : ", AN_file[i])
-    print("NJ file : ", NJ_file[i])
-    print("Run file : ", run_path)
-
-    file_sims = dh.DataFile(AN_file[i])
-    file_NJ = dh.DataFile(NJ_file[i])
-    file_run = dh.DataFile(run_path)
-    file_shower = dh.DataFile(shower_file[i])
-    
-    adc = file_sims.tadc
+    adc_AN = file_AN.tadc
     adc_NJ = file_NJ.tadc
-    run = file_run.trun
-    shower = file_shower.tshower
-    run.get_run(1)
+    shower = file_NJ.tshower
+
     n_event_i = adc.get_number_of_entries()
 
     for j in range(n_event_i) :
         # print("Event ", j+1, " / ", n_event_i)
 
-        adc.get_entry(j)
+        adc_AN.get_entry(j)
         adc_NJ.get_entry(j)
         shower.get_entry(j)
-        # print("Theta : ", shower.zenith, " -- Phi : ", shower.azimuth)
 
-        GP65_indexes = select_GP65_antennas(adc, j, array_dus)
+        
+        # no need to select the GP65 antennas, as the AN file already contains only the GP65 antennas
+
+
         # measure the EW component of the voltage for this event, for each antenna that detected it, and save it for the maximum SNR value among all antennas
-        n_ant_i = len(GP65_indexes)
-        list_traces = np.zeros((n_ant_i,3,1024))
+        n_ant_i = len(adc_AN.du_id)
+        list_traces_AN = np.zeros((n_ant_i,3,1024))
         list_traces_NJ = np.zeros((n_ant_i,3,1024))
 
         valid_ant = np.array([], dtype=int) # list of antennas that were triggered (passed T1)
@@ -339,27 +324,29 @@ for i in range(len(AN_file)):
         time_seconds = np.array([])
 
         for k in range(n_ant_i) :
-            list_traces[k,0] = adc.trace_ch[int(GP65_indexes[k])][0]
-            list_traces[k,1] = adc.trace_ch[int(GP65_indexes[k])][1]
-            list_traces[k,2] = adc.trace_ch[int(GP65_indexes[k])][2]
+            list_traces_AN[k,0] = adc_AN.trace_ch[k][0]
+            list_traces_AN[k,1] = adc_AN.trace_ch[k][1]
+            list_traces_AN[k,2] = adc_AN.trace_ch[k][2]
 
-            list_traces_NJ[k,0] = adc_NJ.trace_ch[int(GP65_indexes[k])][0]
-            list_traces_NJ[k,1] = adc_NJ.trace_ch[int(GP65_indexes[k])][1]
-            list_traces_NJ[k,2] = adc_NJ.trace_ch[int(GP65_indexes[k])][2]
+            list_traces_NJ[k,0] = adc_NJ.trace_ch[k][0]
+            list_traces_NJ[k,1] = adc_NJ.trace_ch[k][1]
+            list_traces_NJ[k,2] = adc_NJ.trace_ch[k][2]
 
-            du_id = adc.du_id[int(GP65_indexes[k])]
+            du_id = adc_AN.du_id
 
             # if pass_T1(list_traces[k], du_id, correspondance=array_dus) :
             if pass_threshold(list_traces_NJ[k], threshold=60) :
-                valid_ant = np.append(valid_ant, int(GP65_indexes[k]))
-                Emodulus = np.sqrt(list_traces[k,0]**2+list_traces[k,1]**2+list_traces[k,2]**2)
+                valid_ant = np.append(valid_ant, k)
+                Emodulus = np.sqrt(list_traces_AN[k,0]**2+list_traces_AN[k,1]**2+list_traces_AN[k,2]**2)
                 hilbert_amp = np.abs(hilbert(Emodulus))
                 peak_time = t[np.int32(np.argmax(hilbert_amp))]
-                time_seconds = np.append(time_seconds, adc.du_seconds[int(GP65_indexes[k])])
-                time_nanoseconds = np.append(time_nanoseconds, adc.du_nanoseconds[int(GP65_indexes[k])] + peak_time)
+                time_seconds = np.append(time_seconds, adc_AN.du_seconds[k])
+                time_nanoseconds = np.append(time_nanoseconds, adc_AN.du_nanoseconds[k] + peak_time)
+
         
         if len(valid_ant) < 5 : # We want to have at least 5 ant that were triggered
             continue
+
         
         theta_true = np.append(theta_true, shower.zenith)
         phi_true = np.append(phi_true, shower.azimuth)
@@ -369,12 +356,17 @@ for i in range(len(AN_file)):
         time_nanoseconds = time_nanoseconds - time_nanoseconds[np.argmin(time_seconds)]
         time_seconds = time_seconds - time_seconds.min() # we set the minimum time to 0 for better precision in the next steps
         time_ant = time_seconds + time_nanoseconds*1e-9
-        du_id = np.asarray(adc.du_id)[valid_ant]
+        du_id = np.asarray(adc_AN.du_id)[valid_ant]
         print("Triggered antennas DU id : ", du_id)
 
 
-        du_indices = np.asarray(adc.get_dus_indices_in_run(run))[valid_ant]
-        x_ants = np.asarray(run.du_xyz)[du_indices]
+
+        # Get the positions of the triggered antennas
+        # We use the du_id of the antennas and their correspondance with the GP65 antennas
+        # this correspondance is used to to get the positions of the antenna in the GP65 array, which are stored in antenna_positions
+        du_indices = [correspondance[1,np.isin(correspondance[0], du)] for du in du_id]
+        x_ants = np.asarray(antenna_positions[1:])[antenna_positions[0] == du_indices]
+
 
 
         theta, phi = fit.PWF_semianalytical(x_ants, time_ant)
@@ -389,11 +381,11 @@ for i in range(len(AN_file)):
         phi_PWF = np.append(phi_PWF, phi)
 
         theta_swf_rad, phi_swf_rad, r_xmax, t_s = fit.recons_swf(theta, 
-                                                                 phi, 
-                                                                 time_ant, 
-                                                                 x_ants, 
-                                                                 sigma = 5e-9
-                                                                 )
+                                                                    phi, 
+                                                                    time_ant, 
+                                                                    x_ants, 
+                                                                    sigma = 5e-9
+                                                                    )
         chi2_swf_reduced = fit.SWF_loss(theta_swf_rad, 
                                                 phi_swf_rad, 
                                                 r_xmax, 
@@ -403,14 +395,14 @@ for i in range(len(AN_file)):
                                                 sigma=5e-9)/(len(valid_ant) - 4)
         
         Xsource = fit.compute_Xsource_cartesian_coords(theta_swf_rad, 
-                                                       phi_swf_rad, 
-                                                       r_xmax
-                                                       )
+                                                        phi_swf_rad, 
+                                                        r_xmax
+                                                        )
         theta_SWF = np.append(theta_SWF, theta_swf_rad)
         phi_SWF = np.append(phi_SWF, phi_swf_rad)
 
         ADC_traces_list = []
-        for v in list_traces:
+        for v in list_traces_AN:
             ADC_traces_list.append(ext.convert_voltage_to_ADC(v, channels=[0,1,2])) #now only the 3 channels are stored
         ADC_traces = np.array(ADC_traces_list)
 
@@ -426,13 +418,14 @@ for i in range(len(AN_file)):
                                         list_peak_amps, 
                                         x_ants, 
                                         Xsource[0])/(len(time_ant) - 4)
-
+        
+        # Append the results to the lists
         theta_list = np.append(theta_list, 
-                               theta_adf
-                               )
+                                    theta_adf
+                                    )
         phi_list = np.append(phi_list, 
-                             phi_adf
-                             )
+                                phi_adf
+                                )
         chi2_pwf = np.append(chi2_pwf, 
                             chi2_pwf_reduced
                             )
@@ -440,35 +433,61 @@ for i in range(len(AN_file)):
                             chi2_swf_reduced
                             )
         chi2_adf = np.append(chi2_adf, 
-                         chi2_adf_reduced
-                         )
+                            chi2_adf_reduced
+                            )
         n_ant_trig = np.append(n_ant_trig, 
-                               len(valid_ant)
-                               )
-    print("Number of events processed : ", len(n_ant_trig))
+                                len(valid_ant)
+                                )
+        
+    return(theta_list, phi_list, 
+           chi2_pwf, 
+           chi2_swf, 
+           chi2_adf, 
+           n_ant_trig, 
+           theta_PWF, phi_PWF, 
+           theta_SWF, phi_SWF, 
+           theta_true, phi_true
+           )
 
 
-print("Number of events processed : ", len(chi2_adf))
-np.save(f"/sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy", 
-        np.array([n_ant_trig, chi2_adf, theta_list, phi_list, theta_true, phi_true])
-        )
-np.save(f"/sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_theta_phi.npy", 
-        np.array([theta_PWF, phi_PWF, theta_SWF, phi_SWF, theta_list, phi_list, theta_true, phi_true])
-        )
+if __name__ == "__main__":
+    AN_file = sys.argv[1]
+    NJ_file = AN_file.replace("AN", "NJ")
+
+    antenna_positions = np.loadtxt("/sps/grand/jlavoisier/code/quantification/check_data/list_antennas_GP80_xyz_origin_0_rtk.txt")
+
+    array_dus = np.int32(np.loadtxt("/sps/grand/jlavoisier/code/quantification/check_sims/gp65_correspondance_ID_febID.txt").T) # so that it starts at 0 (ie use it for simulations)
+    array_dus[0] = array_dus[0] - 65000 - 1
+
+    theta_list, phi_list, chi2_pwf, chi2_swf, chi2_adf, n_ant_trig, theta_PWF, phi_PWF, theta_SWF, phi_SWF, theta_true, phi_true = get_wavefront_chi2(AN_file,
+                                                                                                                                                      NJ_file,
+                                                                                                                                                      antenna_positions,
+                                                                                                                                                      array_dus
+                                                                                                                                                      )
 
 
-np.save(f"/sps/grand/jlavoisier/code/quantification/SWF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_SWF_n_ant.npy", 
-        np.array([n_ant_trig, chi2_swf, theta_list, phi_list, theta_true, phi_true])
-        )
-np.save(f"/sps/grand/jlavoisier/code/quantification/PWF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_PWF_n_ant.npy", 
-        np.array([n_ant_trig, chi2_pwf, theta_list, phi_list, theta_true, phi_true])
-        )
 
-# np.save("/pbs/home/j/jlavoisier/pipeline_lab/ADF_quant/out_files/batch/simsAN_test.npy", np.array([n_ant_trig, chi2, theta_list, phi_list]))
+    print("Number of events processed : ", len(chi2_adf))
+    np.save(f"/sps/grand/jlavoisier/code/quantification/wavefront_quant/ADF_quant/out_files/batch/emulator/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy", 
+            np.array([n_ant_trig, chi2_adf, theta_list, phi_list, theta_true, phi_true])
+            )
+    np.save(f"/sps/grand/jlavoisier/code/quantification/wavefront_quant/ADF_quant/out_files/batch/emulator/{AN_file[0].split('/')[-2].split('-')[-1]}_theta_phi.npy", 
+            np.array([theta_PWF, phi_PWF, theta_SWF, phi_SWF, theta_list, phi_list, theta_true, phi_true])
+            )
 
 
-# with open(f"/pbs/home/j/jlavoisier/pipeline_lab/ADF_quant/out_files/batch/{AN_file[0].split('/')[-1].split('.')[0]}_specs.txt", "w") as f :
-#     f.write("Sim files used for the study : \n")
-#     for file in repert_sims :
-#         f.write(file + "\n")
-#     f.write("\nNumber of events processed : " + str(len(n_ant_trig)) + "\n")
+    np.save(f"/sps/grand/jlavoisier/code/quantification/wavefront_quant/SWF_quant/out_files/batch/emulator/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_SWF_n_ant.npy", 
+            np.array([n_ant_trig, chi2_swf, theta_list, phi_list, theta_true, phi_true])
+            )
+    np.save(f"/sps/grand/jlavoisier/code/quantification/wavefront_quant/PWF_quant/out_files/batch/emulator/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_PWF_n_ant.npy", 
+            np.array([n_ant_trig, chi2_pwf, theta_list, phi_list, theta_true, phi_true])
+            )
+
+    # np.save("/pbs/home/j/jlavoisier/pipeline_lab/ADF_quant/out_files/batch/simsAN_test.npy", np.array([n_ant_trig, chi2, theta_list, phi_list]))
+
+
+    # with open(f"/pbs/home/j/jlavoisier/pipeline_lab/ADF_quant/out_files/batch/{AN_file[0].split('/')[-1].split('.')[0]}_specs.txt", "w") as f :
+    #     f.write("Sim files used for the study : \n")
+    #     for file in repert_sims :
+    #         f.write(file + "\n")
+    #     f.write("\nNumber of events processed : " + str(len(n_ant_trig)) + "\n")

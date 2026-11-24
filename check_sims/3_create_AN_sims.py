@@ -157,6 +157,11 @@ if __name__ == "__main__":
             print(f"MD file not found: {md_file}")
             sys.exit(1)
 
+        # if the output file already exists, exit to avoid overwriting
+        if os.path.exists(output_file):
+            print(f"AN simulation file already exists: {output_file}")
+            sys.exit(1)
+
         # Copy the TTree from the NJ file to the AN file, adding noise from the MD traces
         copy_TTree(input_nj_file, md_file, output_file)
 
