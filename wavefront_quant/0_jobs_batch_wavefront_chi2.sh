@@ -9,7 +9,7 @@ dir_path_AN="/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN"
 dir_path_NJ="/sps/grand/DC2_Coreas/Coreas_nonoise"
 
 # Directory for the output .out files of the SLURM jobs
-output_dir_out="/sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/out"
+output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/ADF_quant/logs"
 mkdir -p "$output_dir_out"
 
 # If the directory does not exist, exit the script
@@ -67,7 +67,7 @@ for ((job=0; job<num_jobs; job++)); do
         file_NJ="${job_files_NJ[$i]}"
         full_path_AN="$dir_path_AN/$file_AN"
         full_path_NJ="$dir_path_NJ/$file_NJ"
-        echo "python /sps/grand/jlavoisier/code/quantification/ADF_quant/0_build_ADFchi2_sims.py $full_path_AN $full_path_NJ" >> "$job_name"
+        echo "python /sps/grand/jlavoisier/code/quantification/wavefront_quant/0_build_wavefront_chi2_sims.py $full_path_AN $full_path_NJ" >> "$job_name"
     done
 
     # Submit the job

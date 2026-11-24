@@ -1,6 +1,8 @@
 """
-Quantifying the zenith angle dependence of the number of antennas triggered in the simulations. 
-This is done by counting the number of antennas that are triggered for each zenith angle bin and plotting the results.
+
+Measure the chi2 associated to the PWF, SWF and ADF models of simulated events, and save them in a numpy array for later use.
+If you haven't processed any event of the simulation, start here. If you only want the PWF or SWF results, see in wavefront/PWF_quant or wavefront/SWF_quant respectively for the corresponding scripts.
+
 """
 
 import grand.dataio.data_handling as dh
@@ -460,21 +462,21 @@ for i in range(len(AN_file)):
 
 
 print("Number of events processed : ", len(chi2_adf))
-print(f"Saving to: /sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy")
+print(f"Saving to: /sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/ADF_quant/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy")
 
 
-np.save(f"/sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy", 
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/ADF_quant/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_n_ant.npy", 
         np.array([n_ant_trig, chi2_adf, theta_list, phi_list, theta_true, phi_true])
         )
-np.save(f"/sps/grand/jlavoisier/code/quantification/ADF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_theta_phi.npy", 
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/ADF_quant/{AN_file[0].split('/')[-2].split('-')[-1]}_theta_phi.npy", 
         np.array([theta_PWF, phi_PWF, theta_SWF, phi_SWF, theta_list, phi_list, theta_true, phi_true])
         )
 
 
-np.save(f"/sps/grand/jlavoisier/code/quantification/SWF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_SWF_n_ant.npy", 
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/SWF_quant/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_SWF_n_ant.npy", 
         np.array([n_ant_trig, chi2_swf, theta_list, phi_list, theta_true, phi_true])
         )
-np.save(f"/sps/grand/jlavoisier/code/quantification/SWF_quant/out_files/batch/COREAS/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_PWF_n_ant.npy", 
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/PWF_quant/{AN_file[0].split('/')[-2].split('-')[-1]}_chi2_PWF_n_ant.npy", 
         np.array([n_ant_trig, chi2_pwf, theta_list, phi_list, theta_true, phi_true])
         )
 

@@ -293,13 +293,13 @@ def polarization(list_trace,
     return(np.abs(scalar_product))
 
 
-repert_sims = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-AN/*/adc_*_L1_0000.root'))#[:100]
-repert_sims_NJ = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-NJ/*/adc_*_L1_0000.root'))#[:100]
-repert_shower = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-NJ/*/shower_*.root'))#[:1]
+# repert_sims = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-AN/*/adc_*_L1_0000.root'))#[:100]
+# repert_sims_NJ = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-NJ/*/adc_*_L1_0000.root'))#[:100]
+# repert_shower = sorted(glob('/sps/grand/DC2.1rc4/GP300ZHAireS-NJ/*/shower_*.root'))#[:1]
 
-# repert_sims = sorted(glob('/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN/*/adc_*_L1_0000.root'))#[:100]
-# repert_sims_NJ = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/adc_*_L1_0000.root'))#[:100]
-# repert_shower = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/shower_*.root'))#[:1]
+repert_sims = sorted(glob('/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN/*/adc_*_L1_0000.root'))#[:100]
+repert_sims_NJ = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/adc_*_L1_0000.root'))#[:100]
+repert_shower = sorted(glob('/sps/grand/DC2_Coreas/Coreas_nonoise/*/shower_*.root'))#[:1]
 
 # repert_sims = sorted(glob('/sps/grand/DC2_Coreas/RFChain_v2/COREAS-AN/*/adc_*_L1_0000.root'))[:1]
 
@@ -331,12 +331,19 @@ for i in range(len(repert_sims)) :
     file_NJ = dh.DataFile(repert_sims_NJ[i])
     file_shower = dh.DataFile(repert_shower[i])
     # file_run = dh.DataFile(run_path)
+
     adc = file_sims.tadc
     adc_NJ = file_NJ.tadc
     shower = file_shower.tshower
     # run = file_run.trun
-    # run.get_run(0)
+    # run.get_run(1)
+
     n_event_i = adc.get_number_of_entries()
+    n_event_NJ = adc_NJ.get_number_of_entries()
+
+    if n_event_i != n_event_NJ:
+        print(f"Number of events in AN file ({n_event_i}) and NJ file ({n_event_NJ}) do not match.")
+        continue
 
     for j in range(n_event_i) :
         # print("Event ", j+1, " / ", n_event_i)
@@ -371,7 +378,9 @@ for i in range(len(repert_sims)) :
             du_id = adc.du_id[int(GP65_indexes[k])]
 
             # if pass_T1(list_traces[k], du_id, correspondance=array_dus) :
-            if pass_threshold(list_traces_NJ[k], threshold=60) :
+            if pass_threshold(list_traces_NJ[k], 
+                              threshold=60
+                              ) :
                 valid_ant = np.append(valid_ant, int(GP65_indexes[k]))
                 polar_ant = polarization(list_traces[k], np.array([26579.3, +34.0, - 50127.7])/np.linalg.norm(np.array([26579.3, +34.0, - 50127.7])))
                 polar_inter = np.append(polar_inter, polar_ant)
@@ -390,15 +399,15 @@ for i in range(len(repert_sims)) :
 
 print("Number of events processed : ", len(n_ant_trig))
 
-file_name = "ZHAiReS"
-# file_name = "COREAS"
+# file_name = "ZHAiReS"
+file_name = "COREAS"
 
-np.save(f"/sps/grand/jlavoisier/code/quantification/polarization_cut/out_files/{file_name}GP300AN_event_info.npy", np.array([n_ant_trig, theta_list, phi_list, energy]))
-np.save(f"/sps/grand/jlavoisier/code/quantification/polarization_cut/out_files/{file_name}GP300AN_polar.npy", np.array([polar]))
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/polarization_quant/{file_name}_event_info.npy", np.array([n_ant_trig, theta_list, phi_list, energy]))
+np.save(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/polarization_quant/{file_name}_polar.npy", np.array([polar]))
 
 
 
-with open(f"/sps/grand/jlavoisier/code/quantification/polarization_cut/out_files/{file_name}GP300AN_specs.txt", "w") as f :
+with open(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/COREAS/polarization_quant/{file_name}_specs.txt", "w") as f :
     f.write("Sim files used for the study : \n")
     for file in repert_sims :
         f.write(file + "\n")
