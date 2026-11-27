@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Directory for the output .out files of the SLURM jobs
-output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/out"
+output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/AN/out"
 mkdir -p "$output_dir_out"
 
 dir_path="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/NJ/"
@@ -16,7 +16,7 @@ n=8000
 listeoffiles=("${listeoffiles_AN[@]:0:n}") # Take the first n files
 
 # Files per job
-files_per_job=10
+files_per_job=5
 
 # Calculate the number of jobs
 num_jobs=$(( (${#listeoffiles[@]} + files_per_job - 1) / files_per_job ))
@@ -45,7 +45,7 @@ for ((job=0; job<num_jobs; job++)); do
     # Loop over the files in this batch
     for file in "${job_files[@]}"; do
         mkdir -p "$output_dir_out"
-        echo "python /sps/grand/jlavoisier/code/quantification/check_sims/3_create_AN_sims.py $file" >> "$job_name"
+        echo "python /sps/grand/jlavoisier/code/quantification/check_sims/3_create_AN_sims.py /sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/NJ/$file" >> "$job_name"
     done
 
     # Submit the job

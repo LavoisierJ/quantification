@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Directory for the output .out files of the SLURM jobs
-output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/out"
+output_dir_out="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/MD_library/out"
 mkdir -p "$output_dir_out"
 
 dir_path="/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/NJ/"
@@ -16,7 +16,7 @@ n=8000
 listeoffiles=("${listeoffiles_AN[@]:0:n}") # Take the first n files
 
 # Files per job
-files_per_job=5
+files_per_job=10
 
 # Calculate the number of jobs
 num_jobs=$(( (${#listeoffiles[@]} + files_per_job - 1) / files_per_job ))
@@ -39,7 +39,7 @@ for ((job=0; job<num_jobs; job++)); do
 
     # Create the SLURM script
     echo "#!/bin/bash" > "$job_name"
-    echo "#SBATCH -t 7-00:00 -n 1 --mem 9G" >> "$job_name"
+    echo "#SBATCH -t 7-00:00 -n 1 --mem 20G" >> "$job_name"
     echo "#SBATCH -o $output_dir_out/batch_${job}.out" >> "$job_name"
 
     # Loop over the files in this batch

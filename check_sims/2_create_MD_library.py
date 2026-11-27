@@ -69,6 +69,11 @@ def record_md_traces(n_ant_trig,
             if np.std(trace[0]) >= 20 or np.std(trace[1]) >= 20 or np.std(trace[2]) >= 20:
                 continue  # Skip this trace if the standard deviation is too high
 
+            # Check if the trace has the right shape (3, 1024)
+            if trace.shape != (3, 1024):
+                print(f"Trace shape is {trace.shape}, expected (3, 1024). Skipping this trace.")
+                continue  # Skip this trace if it doesn't have the right shape
+
             # Append the trace to the library
             MD_traces = np.append(MD_traces, [trace], axis=0) # take the channels 1, 2, and 3 for each event
 
@@ -105,11 +110,11 @@ if __name__ == "__main__":
 
     nj_file = sys.argv[1]
 
-    # # Check if the file exists
-    # check_file = nj_file.split("/")[-1].replace(".root", "")
-    # if os.path.exists(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/MD_library/MD_{check_file}.npy"):
-    #     print(f"Library of traces for NJ file {nj_file} already exists. Exiting.")
-    #     sys.exit(0)
+    # Check if the file exists
+    check_file = nj_file.split("/")[-1].replace(".root", "")
+    if os.path.exists(f"/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/sims_emulator/MD_library/MD_{check_file}.npy"):
+        print(f"Library of traces for NJ file {nj_file} already exists. Exiting.")
+        sys.exit(0)
 
 
     # Count the number of triggered antennas in the NJ file

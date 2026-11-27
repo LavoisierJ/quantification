@@ -37,6 +37,9 @@ for ((job=0; job<num_jobs; job++)); do
 
     # Extract the files for this job
     job_files=(${listeoffiles[@]:$start_idx:$files_per_job})
+    first_file="${job_files[0]}"
+    path=$(dirname "$first_file")
+    mkdir -p "$output_dir_out/${path##*/}"
 
     # Generate a unique job name
     job_name="adf_batch_${job}.bash"
@@ -44,11 +47,10 @@ for ((job=0; job<num_jobs; job++)); do
     # Create the SLURM script
     echo "#!/bin/bash" > "$job_name"
     echo "#SBATCH -t 7-00:00 -n 1 --mem 9G" >> "$job_name"
-    echo "#SBATCH -o $output_dir_out/batch_${job}.out" >> "$job_name"
+    echo "#SBATCH -o $output_dir_out/${path##*/}/log_${job}.out" >> "$job_name"
 
     # Loop over the files in this batch
     for file in "${job_files[@]}"; do
-        mkdir -p "$output_dir_out"
         echo "python /sps/grand/jlavoisier/code/quantification/check_data/1_build_parasites.py $file" >> "$job_name"
     done
 

@@ -21,9 +21,7 @@ from grand import ECEF, Geodetic, GRANDCS, LTP
 
 
 
-file = sys.argv[1]
 
-fname = file.split('/')[-1]
 
 
 
@@ -39,10 +37,6 @@ magnetic_field = np.array([26579.3, +34.0, - 50127.7])/np.linalg.norm(np.array([
 antenna_path = '/pbs/home/j/jlavoisier/flaginator/flaginator/basics/list_antennas_GP80_xyz_origin_0_rtk.txt'
 
 
-if "512trace" in fname:
-    nb_points_trace = 512
-else:
-    nb_points_trace = 1024
 
 # nb_points_trace = 1024
 # nb_points_trace = 512
@@ -330,6 +324,14 @@ def treat_one_event(root_file_CD,
 
 
 if __name__ == "__main__":
+    file = sys.argv[1]
+    fname = file.split('/')[-1]
+
+    if "512trace" in fname:
+        nb_points_trace = 512
+    else:
+        nb_points_trace = 1024
+
     write_path = f'/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/selection_2/{fname}'
     os.makedirs(write_path, exist_ok=True)
 

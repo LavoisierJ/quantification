@@ -165,18 +165,18 @@ for i in range(len(repert_sims)) :
         phi = np.append(phi, shower.azimuth)
         n_ant_trig = np.append(n_ant_trig, len(valid_ant))
         energy = np.append(energy, shower.energy_primary)
-        n_tested_core = np.append(n_tested_core, np.shape(showersim.tested_cores)[0]) # number of tested cores for this event
+        # n_tested_core = np.append(n_tested_core, np.shape(showersim.tested_cores)[0]) # number of tested cores for this event
 
-        print("Shapes of arrays : ", len(theta), len(phi), len(n_ant_trig), len(energy), len(n_tested_core))
+        print("Shapes of arrays : ", len(theta), len(phi), len(n_ant_trig), len(energy))
 
         
     print("Number of events processed : ", len(theta))
     print("Number of events with at least 5 triggered antennas : ", np.sum(n_ant_trig >= 5))
 
 print("Number of events processed : ", len(theta))
-np.save("/sps/grand/jlavoisier/code/quantification/check_sims/out_files/simsCOREASNJ_theta_phi_nant_energy_ntestedcore.npy", np.array([theta, phi, n_ant_trig, energy, n_tested_core]))
+np.save("/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/emulator/analysis/simsemulatorNJ_theta_phi_nant_energy.npy", np.array([theta, phi, n_ant_trig, energy]))
 
-with open("/sps/grand/jlavoisier/code/quantification/check_sims/out_files/simsCOREASNJ_specs.txt", "w") as f :
+with open("/sps/grand/jlavoisier/output/data_treatment/pipeline_eff/quality_cuts/simulations/emulator/analysis/simsemulatorNJ_specs.txt", "w") as f :
     f.write("Sim files used for the study : \n")
     for file in repert_sims :
         f.write(file + "\n")
