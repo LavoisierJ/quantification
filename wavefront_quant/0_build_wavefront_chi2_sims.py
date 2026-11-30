@@ -243,7 +243,7 @@ def get_wavefront_chi2(AN_file,
 
             list_peak_amps = np.array([ext.get_peak_amplitude(ADC_traces[i], channels=[0,1,2])
                                 for i in range(len(time_ant))])
-            theta_adf, phi_adf, delta_omega, scaling_factor = fit.recons_ADF(theta_pwf, phi_pwf, 
+            theta_adf, phi_adf, delta_omega, scaling_factor = fit.recons_ADF(theta_swf_rad, phi_swf_rad, 
                                                                             list_peak_amps, 
                                                                             x_ants, 
                                                                             Xsource[0]
